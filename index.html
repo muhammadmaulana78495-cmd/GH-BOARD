@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G-H Board Smart — Prototipe</title>
+  <style>
+    :root{--bg:#f4f7fb;--card:#fff;--accent:#1976d2;--muted:#6b7280}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:var(--bg); margin:0}
+    .wrap{max-width:980px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    header h1{margin:0;font-size:20px}
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px;margin-top:18px}
+    .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(17,24,39,0.06)}
+    label{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
+    input[type=number], input[type=text], select{width:100%;padding:10px;border-radius:8px;border:1px solid #d1d5db;margin-top:6px}
+    button{background:var(--accent);color:#fff;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid #cbd5e1}
+    .result{font-weight:700;font-size:18px;margin-top:8px}
+    .small{font-size:13px;color:var(--muted)}
+    .chat-area{display:flex;flex-direction:column;gap:8px}
+    .bubble{padding:10px 12px;border-radius:12px;max-width:78%;line-height:1.35}
+    .bot{background:#eef6ff;align-self:flex-start;color:#0b4f9a}
+    .user{background:#e6ffef;align-self:flex-end;color:#0b7a3a}
+    .modules{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .module{padding:8px 10px;border-radius:8px;border:1px dashed #dbeafe;background:linear-gradient(180deg,#ffffff,#f8fcff);cursor:pointer}
+    .section-title{font-size:15px;margin-bottom:8px}
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+    @media(max-width:880px){.grid{grid-template-columns:1fr;}.wrap{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><rect rx='8' width='44' height='44' fill='%231976d2'/><text x='50%' y='54%' font-size='18' font-family='Arial' fill='white' text-anchor='middle' dominant-baseline='middle'>GH</text></svg>" alt="logo" style="width:44px;height:44px;border-radius:8px">
+      <div>
+        <h1>G-H Board Smart — Prototipe Interaktif</h1>
+        <div class="small">Versi demo: cek pertumbuhan → lanjut edukasi tulis (chatbot dummy). Cocok untuk sekolah/pondok/posyandu di Jawa Timur.</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Form & Controls -->
+      <div class="card">
+        <div class="section-title">1. Cek Pertumbuhan (Masukkan data)</div>
+        <label>Nama (opsional)</label>
+        <input id="name" type="text" placeholder="Nama anak (contoh: Budi)">
+
+        <label>Umur (tahun)</label>
+        <select id="age">
+          <option value="">Pilih umur</option>
+          <!-- usia 5-12 -->
+          <script>for(let a=5;a<=12;a++){document.write(`<option value="${a}">${a} tahun</option>`)}</script>
+        </select>
+
+        <label>Tinggi badan (cm)</label>
+        <input id="height" type="number" placeholder="Contoh: 115">
+
+        <label>Berat badan (kg) — opsional</label>
+        <input id="weight" type="number" placeholder="Contoh: 20">
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button onclick="runCheck()">Cek Sekarang</button>
+          <button class="ghost" onclick="resetAll()">Reset</button>
+        </div>
+
+        <div id="note" class="small" style="margin-top:12px">Catatan: Ini adalah <strong>alat skrining</strong> sederhana. Hasil bukan diagnosis. Jika berisiko, segera rujuk ke fasilitas kesehatan (puskesmas/posyandu).</div>
+
+        <hr style="margin:14px 0">
+        <div class="section-title">2. Tools & Download</div>
+        <div class="small">Kamu dapat mencetak brosur edukasi berdasarkan hasil, atau mengunduh lembar checklist pemeriksaan singkat untuk kader.</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button onclick="downloadLeaflet()">Download Brosur</button>
+          <button class="ghost" onclick="downloadChecklist()">Unduh Checklist</button>
+        </div>
+
+      </div>
+
+      <!-- RIGHT: Hasil & Chat -->
+      <div class="card">
+        <div id="panel" style="display:flex;flex-direction:column;gap:12px">
+
+          <div id="panelIntro">
+            <div class="section-title">Hasil & Edukasi</div>
+            <div class="small">Setelah kamu tekan <strong>Cek Sekarang</strong>, sistem akan menampilkan ringkasan hasil. Setelah itu aplikasi akan otomatis lanjut ke modul edukasi berbentuk chat berisi teks panduan.</div>
+          </div>
+
+          <div id="resultBox" style="display:none">
+            <div class="section-title">Hasil Pemeriksaan</div>
+            <div class="result" id="resultText"></div>
+            <div class="small" id="resultExplain"></div>
+          </div>
+
+          <div id="chatBoxWrapper" style="display:none">
+            <div class="section-title">Chat Edukasi (Tulisan)</div>
+            <div id="chatArea" class="chat-area" style="max-height:420px;overflow:auto;padding:8px;border-radius:8px;background:#fff;border:1px solid #eef">
+              <!-- bubbles akan muncul di sini -->
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <input id="quickInput" type="text" placeholder="Ketik pertanyaan singkat atau pilih modul..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #ddd">
+              <button onclick="userAsk()">Kirim</button>
+            </div>
+
+            <div class="modules">
+              <div class="module" onclick="showModule('what')">Apa itu stunting?</div>
+              <div class="module" onclick="showModule('impact')">Dampak stunting</div>
+              <div class="module" onclick="showModule('nutrition')">Tips gizi praktis</div>
+              <div class="module" onclick="showModule('sleep')">Tips tidur & aktivitas</div>
+              <div class="module" onclick="showModule('posyandu')">Langkah ke posyandu</div>
+              <div class="module" onclick="showModule('family')">Peran orang tua</div>
+              <div class="module" onclick="showModule('faq')">FAQ singkat</div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <footer class="small">Prototype ini dibuat untuk demo KTI. Konten edukasi ringkas diambil/dirangkum dari sumber kesehatan publik yang umum (WHO, Kemenkes). Gunakan data lapangan untuk validasi.</footer>
+  </div>
+
+<script>
+  // Tabel tinggi rujukan sederhana untuk umur 5-12 (angka contoh — nanti ganti dengan WHO jika perlu)
+  const ref = {5:110,6:115,7:120,8:125,9:130,10:135,11:140,12:145};
+
+  function runCheck(){
+    const age = parseInt(document.getElementById('age').value);
+    const height = parseInt(document.getElementById('height').value);
+    const name = document.getElementById('name').value || 'Anak';
+    if(!age || !height){alert('Isi umur dan tinggi dulu ya.');return}
+
+    // hitung selisih dari rujukan
+    const refH = ref[age];
+    let status='';
+    let explain='';
+    const diff = height - refH;
+    if(diff >= -2){ status='✅ Normal'; explain='Tinggi berada di kisaran normal sesuai usia.' }
+    else if(diff < -2 && diff >= -6){ status='⚠️ Waspada (Perlu pemantauan)'; explain='Tinggi sedikit di bawah rujukan — perbaiki gizi & pantau rutin di posyandu.' }
+    else { status='🛑 Risiko Stunting'; explain='Tinggi jauh di bawah rujukan. Disarankan pemeriksaan lebih lanjut di puskesmas/posyandu.' }
+
+    document.getElementById('resultText').innerText = `${name}: ${status}`;
+    document.getElementById('resultExplain').innerText = explain + ` (Ref tinggi untuk umur ${age} tahun: ${refH} cm).`;
+    document.getElementById('resultBox').style.display='block';
+
+    // scroll to result
+    window.scrollTo({top:0,behavior:'smooth'});
+
+    // otomatis lanjut ke chat edukasi setelah 1.2s
+    setTimeout(()=>{
+      openChatSequence(status, name, age, height);
+    },1200);
+  }
+
+  function openChatSequence(status, name, age, height){
+    document.getElementById('chatBoxWrapper').style.display='block';
+    // kosongkan chat
+    const area = document.getElementById('chatArea'); area.innerHTML='';
+
+    botMsg(`Halo! Terima kasih sudah menggunakan alat skrining. Hasil: ${status}`);
+    setTimeout(()=>{
+      if(status.includes('Normal')){
+        botMsg('Bagus — perkembangan tinggi anak tampak normal. Tetap jaga pola makan seimbang, imunisasi lengkap, dan pemantauan rutin.');
+      } else if(status.includes('Waspada')){
+        botMsg('Perlu perhatian: perbaiki asupan gizi dan lakukan pemantauan setiap bulan di posyandu. Aku akan berikan tips praktis.');
+      } else {
+        botMsg('Ada indikasi risiko stunting. Segera rujuk ke puskesmas atau fasilitas kesehatan untuk pemeriksaan lebih lanjut. Sementara itu, terapkan rekomendasi gizi dan jadwal pemeriksaan.');
+      }
+      // tawarkan modul
+      setTimeout(()=>{
+        botMsg('Pilih modul di bawah atau ketik pertanyaan singkat. Contoh: "tips makan", "posyandu", "apa itu stunting"');
+      },600);
+    },700);
+  }
+
+  function botMsg(text){
+    const area=document.getElementById('chatArea');
+    const d=document.createElement('div'); d.className='bubble bot'; d.innerText=text; area.appendChild(d); area.scrollTop=area.scrollHeight;
+  }
+  function userMsg(text){
+    const area=document.getElementById('chatArea');
+    const d=document.createElement('div'); d.className='bubble user'; d.innerText=text; area.appendChild(d); area.scrollTop=area.scrollHeight;
+  }
+
+  function userAsk(){
+    const q=document.getElementById('quickInput').value.trim(); if(!q) return; userMsg(q); document.getElementById('quickInput').value=''; handleQuery(q.toLowerCase());
+  }
+
+  function handleQuery(q){
+    // aturan sederhana: cocokkan kata kunci
+    if(q.includes('stunting')||q.includes('apa itu')) showModule('what');
+    else if(q.includes('dampak')||q.includes('bahaya')) showModule('impact');
+    else if(q.includes('makan')||q.includes('gizi')||q.includes('protein')) showModule('nutrition');
+    else if(q.includes('tidur')||q.includes('istirahat')) showModule('sleep');
+    else if(q.includes('posyandu')||q.includes('puskesmas')) showModule('posyandu');
+    else if(q.includes('ortu')||q.includes('orang tua')) showModule('family');
+    else showModule('faq');
+  }
+
+  function showModule(key){
+    const modules = {
+      'what': `Apa itu stunting?
+
+Stunting adalah kondisi pendek pada anak yang terjadi akibat kekurangan gizi kronis pada 1000 hari pertama kehidupan. Dampaknya tidak hanya pada tinggi badan, tetapi juga perkembangan otak, daya belajar, dan kesehatan jangka panjang.`,
+      'impact': `Dampak stunting:
+
+1) Perkembangan otak terganggu → performa belajar menurun.
+2) Risiko penyakit kronis di kemudian hari (diabetes, jantung).
+3) Gangguan perkembangan motorik dan imun.`,
+      'nutrition': `Tips gizi praktis (murah & lokal):
+
+• Sarapan bergizi: nasi + telur/goreng tempe + sayur.
+• Tambah lauk sumber protein (telur, tempe, tahu, ikan) minimal 1x sehari.
+• Camilan sehat: buah lokal (pisang, pepaya).
+• Suplemen zat besi/vitamin jika disarankan kader/puskesmas.
+• Pastikan ASI eksklusif pada bayi sampai 6 bulan (catatan untuk orang tua bayi).`,
+      'sleep': `Tidur & aktivitas:
+
+• Anak usia sekolah butuh 9-11 jam tidur. Hormon pertumbuhan aktif pada saat tidur nyenyak.
+• Ajak anak bermain aktif minimal 30 menit/hari (lari, lompat).
+• Hindari layar 1 jam sebelum tidur.`,
+      'posyandu': `Langkah ke posyandu/puskesmas:
+
+1) Bawa kartu kesehatan anak (jika ada).
+2) Lakukan pengukuran ulang oleh kader.
+3) Jika hasil tetap rendah, minta rujukan pemeriksaan nutrisi atau pemeriksaan pertumbuhan di puskesmas.
+4) Ikuti program suplementasi jika direkomendasikan.`,
+      'family': `Peran orang tua & sekolah:
+
+• Sediakan makanan bergizi dan teratur.
+• Pantau tumbuh kembang tiap bulan.
+• Libatkan guru/kader untuk edukasi dan pengawasan.`,
+      'faq': `FAQ singkat:
+
+Q: Apakah hasil ini pasti?
+A: Tidak. Ini skrining awal. Untuk kepastian perlu pemeriksaan di puskesmas.
+
+Q: Kalau masuk zona kuning, apa yang harus dilakukan?
+A: Perbaiki asupan makanan, pantau tiap bulan, konsultasi kader.`
+    };
+
+    const text = modules[key] || modules['faq'];
+    botMsg(text);
+  }
+
+  // Download brosur / checklist sederhana
+  function downloadLeaflet(){
+    const content = `BROSUR: Pencegahan Stunting (Singkat)
+
+1. Definisi: Stunting adalah kegagalan tumbuh pada anak.
+2. Tips Gizi: ... (lihat modul Gizi)
+3. Langkah: Pantau bulanannya di posyandu.`;
+    const url = URL.createObjectURL(new Blob([content],{type:'text/plain'}));
+    const a = document.createElement('a'); a.href=url; a.download='brosur_stunting.txt'; a.click();
+    URL.revokeObjectURL(url);
+  }
+  function downloadChecklist(){
+    const checklist = `CHECKLIST KADER:
+- Ukur tinggi & berat
+- Catat umur & hasil
+- Edukasi orang tua
+- Rujuk jika perlu`;
+    const url = URL.createObjectURL(new Blob([checklist],{type:'text/plain'}));
+    const a = document.createElement('a'); a.href=url; a.download='checklist_kader.txt'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function resetAll(){
+    document.getElementById('name').value=''; document.getElementById('age').value=''; document.getElementById('height').value=''; document.getElementById('weight').value='';
+    document.getElementById('resultBox').style.display='none'; document.getElementById('chatBoxWrapper').style.display='none';
+  }
+</script>
+</body>
+</html>
